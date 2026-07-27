@@ -1,21 +1,21 @@
-Welcome to the software team. This doc gets you from a fresh laptop to a working PX4 development environment, running our club's fork of the PX4 flight stack in simulation.
+This guide will help get you started working in a PX4 development environment, running our club's fork of the PX4 flight stack in simulation. 
 
 ---
 
-## 1. Why PX4?
+## 1. Flight Software Overview
 
-Our flight controller is a **Pixhawk 6c** which supports **PX4** or **ArduPilot** (the two dominant open-source autopilot stacks), and we chose **PX4** because:
-- Its architecture is built around small, swappable **modules** communicating over a message bus (**uORB**), which makes it the more approachable stack for writing our own custom navigation/PID/telemetry code without touching the safety-critical plumbing (sensor drivers, state estimation, failsafes).
-- It pairs natively with **QGroundControl (QGC)**, a ground station software that our team has more experience using.
+Our flight controller (i.e. the "brain" our our avionics package) is a **Pixhawk 6c** which supports both **PX4** and **ArduPilot** (the two dominant open-source autopilot flight stacks). We chose **PX4** because:
+- Its architecture is built around small, swappable modules communicating over a message bus (uORB), which makes it the more approachable stack for writing our own custom navigation/PID/telemetry code without touching the safety-critical plumbing (sensor drivers, state estimation, failsafes, etc.).
+- It pairs natively with **QGroundControl (QGC)**, a ground control software that our team has more experience using.
 - We're already using a Pixhawk 6c, which is squarely in PX4's supported hardware ecosystem.
 
 ArduPilot remains a legitimate alternative (older, larger community, strong fixed-wing heritage, and Mission Planner's deeper log-analysis tools are genuinely powerful), but PX4's modularity fits our specific goal of writing meaningful custom code as students.
 
-### How the code is organized
+### 1.1. PX4 Flight Stack Explained
 
-PX4 is built as many small, independent **modules** that all communicate through a shared publish-subscribe message bus called **uORB**. Any module can publish data (e.g. "here's the current altitude") or subscribe to data it needs (e.g. "give me altitude whenever it updates"), without knowing or caring which other module produced it. This is *why* PX4 fits our goal: we can add our own modules that plug into this same bus, without touching or rewriting the modules already there.
+PX4 is built as many small, independent modules that all communicate through a shared publish-subscribe message bus called **uORB**. Any module can publish data (e.g. "here's the current altitude") or subscribe to data it needs (e.g. "give me altitude whenever it updates"), without knowing or caring which other module produced it. This is why PX4 fits our goal: we can add our own modules that plug into this same bus, without touching or rewriting the modules already there.
 
-The flow of data for our plane (i.e. sensors in to control surfaces out) looks like this:
+The flow of data for our avionics package (i.e. sensors in to control surfaces out) looks like this:
 
 ```
 Sensors (IMU, GPS, airspeed, barometer, magnetometer)
@@ -31,27 +31,31 @@ Position/guidance logic (includes TECS)
  Control allocation (actual servo deflections & throttle)
 ```
 
-**Sensors:** Raw IMU (accelerometer/gyro), GPS, airspeed, barometer (altitude), and magnetometer (heading) readings. This is the ground truth the whole stack is built on. Nothing above this layer trusts raw sensor data directly; it all goes through the estimator first.
+**Sensors:** This layer is where we get our *raw* IMU (accelerometer/gyro), GPS, airspeed, barometer (altitude), magnetometer (heading), and any other sensor data, and is therefore the foundation of the stack. 
 
-**EKF2 (Extended Kalman Filter, v2):** This is PX4's state estimator which fuses all the noisy, imperfect sensor readings into a single best-guess answer to "where am I, which way am I pointed, and how fast am I actually going." Every other module downstream consumes *this* estimate, not raw sensor data. This is also the layer we generally don't want to rewrite since it's the most safety-critical and heavily validated part of the whole stack.
+**EKF2 (Extended Kalman Filter, v2):** This layer is PX4's state estimator which fuses all the noisy, imperfect sensor readings into a single best-guess answer to "where am I, which way am I pointed, and how fast am I actually going." Every other module downstream consumes *this* estimate, not raw sensor data. This is also the layer we generally don't want to rewrite since it's the most safety-critical and heavily validated part of the whole stack.
 
-**Position/Guidance Logic:** This layer decides what the plane should be doing next (e.g. "hold this altitude", "fly to this waypoint", "hold this airspeed") and turns that into concrete pitch/roll/throttle targets. Within this layer is the **Total Energy Control System (TECS)**, which is arguably the single most relevant piece of code in the entire stack for our specific goal because it's the logic that decides how throttle and pitch work together to hit a target airspeed and altitude simultaneously (i.e. deciding how aggressively to trade altitude for speed, and how much throttle margin to hold in reserve). Tuning the TECS parameters is one of the .
+**Position/Guidance Logic:** This layer decides what the plane should be doing next (e.g. "hold this altitude", "fly to this waypoint", "hold this airspeed") and turns that into concrete pitch/roll/throttle *targets*. Within this layer is the **Total Energy Control System (TECS)**, which is arguably the single most relevant piece of code in the entire stack for our specific goal because it's the logic that decides how throttle and pitch work together to hit a target airspeed and altitude simultaneously (i.e. deciding how aggressively to trade altitude for speed, and how much throttle margin to hold in reserve).
 
-**Attitude Control:** Takes input targets from the position/guidance layer (e.g. the angle to deflect a control surface) and converts them into actual roll/pitch/yaw commands. This is one of the modules we'd realistically write custom logic into or heavily retune.
+**Attitude Control:** This layer takes input targets from the position/guidance layer (e.g. "hold this altitude") and converts them into actual roll/pitch/yaw commands (e.g. "deflect elevator down by 0.1 rad"). This is one of the modules we'd realistically write custom logic into or heavily retune.
 
-**Rate Control:** Converts attitude commands into raw angular-rate commands (e.g. how fast to deflect that control surface to the intended angle).
+**Rate Control:** Converts commands form the attitude control layer (e.g. "deflect elevator down by 0.1 rad") into raw angular-rate commands (e.g. "deflect elevator down at 0.5 rad/s").
 
-**Control Allocation:** Maps those abstract commands onto our actual physical hardware. Relevant if we want to optimize control-surface usage specifically to minimize drag at speed.
+**Control Allocation:** Maps those abstract commands from the attitude and rate control layers onto our actual physical hardware. Relevant if we want to optimize control-surface usage specifically to minimize drag at speed.
 
-**Where our custom code plugs in:** we don't need to touch sensors, EKF2, or (usually) control allocation because those are the validated, safety-critical plumbing. Our actual work (e.g. PID tuning, TECS tuning, custom nav behavior, custom logging/telemetry, etc.) lives in the position/guidance and attitude control layers, as PX4 modules that read and write to the same uORB bus as everything else.
+When it comes to our custom code, we don't need to touch sensors, EKF2, or (usually) control allocation layers because those are the validated, safety-critical plumbing. Our actual work (e.g. PID tuning, TECS tuning, custom nav behavior, custom logging/telemetry, etc.) lives in the position/guidance, attitude control, and rate control layers as PX4 modules that read and write to the same uORB bus as everything else.
 
 ---
 
-## 2. GitHub Setup (one-time, org-level)
+## 2. GitHub Setup
 
-We use **GitHub** for version control because it's the industry standard (both PX4 and ArduPilot are both developed there), it's free, and it lets the whole team collaborate without stepping on each other's code. Our code lives under a **GitHub Organization** (not a personal account), so that access/ownership isn't tied to any one student and survives graduations. Upon initialization of the GitHub...
-- We **forked** the real `PX4/PX4-Autopilot` repo into our org. A fork is a **snapshot**, so it does not automatically receive updates from the real PX4 project. To pull in upstream fixes later, we sync manually (see remotes below).
-- We designated the `main` branch as our **protected, flight-ready** branch, so nobody can push directly to it. Instead, we have implemented a branch protection rule such that all changes to `main` must go through a **Branch → Pull Request (PR) → Review → Merge** workflow. This ensures that a second pair of eyes can review and potentially catch any mistakes, and it ensures that no single person can push untested code straight to the flyable branch.
+We use GitHub for version control because it's the industry standard (both PX4 and ArduPilot are both developed there), it's free, and it lets the whole team collaborate without stepping on each other's code. Our code lives under a **GitHub Organization** (not a personal account), so that access/ownership isn't tied to any one student and can be passed down to new leadership following graduations. 
+
+### 2.1. The PX4-Autopilot Repository
+
+The `PX4-Autopilot` repository was **forked** from the real `PX4/PX4-Autopilot` repo into our org. A fork is just a *snapshot*, so it does not automatically receive updates from the real PX4 project. To pull in upstream fixes later, we sync manually. However, this should never be done without the permission of a software team lead. Because the code in this repo is flight-critical, the following restrictions have been put in place to protect it from unintended damage.
+- Only members on the Flight Software team within the GitHub can create issues, pull requests, or test branches from `main`. This is to ensure that those abilities are only given to members who have been properly onboarded. 
+- The `main` branch is our **protected, flight-ready** branch, so no one on the Flight Software team can push directly to it. Instead, we have implemented a branch protection rule such that all changes to `main` must go through a **Branch → Pull Request (PR) → Review → Merge** workflow. This means that in order to make any changes to `main`, you must first create a test branch, make your changes within that test branch, then submit a pull request that another Flight Software team member will manually review, test, and approve to merge with `main`. This allows for a second pair of eyes to review and potentially catch any small mistakes, and ensures that no single person can push untested code straight to the protected, flight-ready branch.
 - 
 
 ### Cloning the Repository

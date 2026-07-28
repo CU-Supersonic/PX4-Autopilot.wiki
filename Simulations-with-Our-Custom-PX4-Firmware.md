@@ -1,4 +1,6 @@
-Software-In-The-Loop (SITL) is PX4's real flight code, running against a simulated aircraft instead of real hardware. This is how we test navigation/PID/control changes safely before anything goes near the real plane.
+This guide explains how to run a simulation once you have your development environment set up (see [Software Onboarding](https://github.com/CU-Supersonic/PX4-Autopilot/wiki/Software-Onboarding-Guide) first). Software-In-The-Loop (SITL) is PX4's real flight code, running against a simulated aircraft instead of real hardware. This is how we test navigation/PID/control changes safely before anything goes near the real plane.
+
+---
 
 ## Download Gazebo (Windows)
 
@@ -13,7 +15,7 @@ sudo apt-get update
 sudo apt-get install gz-harmonic
 ```
 
-> **Note:** since we installed Ubuntu 24.04 (`noble`) specifically in §3.2, this should install cleanly — the `noble` codename in the source line above matches.
+> **Note:** since we installed Ubuntu 24.04 (`noble`) specifically, this should install cleanly — the `noble` codename in the source line above matches.
 
 ```bash
 cd ~/PX4-Autopilot
@@ -54,9 +56,17 @@ By default, WSL2 runs its own separate virtual network, so QGC on Windows won't 
 
 - Search **"WSL Settings"** in the Windows Start menu (this is a separate Windows app, not Ubuntu/Gazebo/QGC)
 - Go to **Networking** and select **Mirrored**
-- Restart WSL fully by typing `wsl --shutdown` in PowerShell, then reopen Ubuntu.
+- Restart WSL fully by shutting down PowerShell.
 
-Once this is set, just launch the simulation and open QG; it should auto-connect with no manual comm link setup at all.
+```powershell
+wsl --shutdown
+```
+
+- Then reopen Ubuntu.
+
+Once this is set, just launch the simulation and open QGC; it should auto-connect with no manual comm link setup at all.
+
+---
 
 **The old manual fallback** (only needed if mirrored mode isn't available/working):
 1. In a separate WSL terminal: `ip addr | grep eth0` → copy the IP shown

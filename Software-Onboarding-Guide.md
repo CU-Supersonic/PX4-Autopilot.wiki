@@ -97,17 +97,17 @@ git push -u origin feature/short-description   # The "-u" is only needed on the 
 
 Then open a Pull Request on GitHub (`PX4-Autopilot` Repo → "Compare & pull request" banner), get at least one teammate's approval, and merge.
 
----
 
-## 3. Development Environment Setup (Windows)
+
+## Development Environment Setup (Windows)
 
 PX4's build tools and simulators are built and tested primarily for **Ubuntu Linux**. On Windows, we develop inside **WSL2** (Windows Subsystem for Linux) which is a real Ubuntu environment running alongside Windows.
 
-### 3.1 Install Git (Windows)
+### Install Git (Windows)
 Windows does not have Git installed by default, and even though we will work inside WSL which does have Git installed by default, it is good to have Git installed if you don't already.
 - Download from **https://git-scm.com/downloads** and install with defaults.
 
-### 3.2 Install WSL2 — with Ubuntu 24.04 specifically
+### Install WSL2 — with Ubuntu 24.04 specifically
 Open Windows Powershell as an Administrator and type the following.
 ```powershell
 wsl --install -d Ubuntu-24.04
@@ -119,42 +119,51 @@ Restart your computer when prompted. On first launch, Ubuntu will prompt you to 
 > **Note:** Typing a password shows nothing on screen. This is normal Linux behavior to protect your password, not a bug. Keep typing and press Enter.
 
 Once it's up, confirm you're on the right version by typing the following, which should print `noble` (Ubuntu 24.04's codename).
+
 ```bash
 lsb_release -cs
 ```
 
-### 3.3 If you're logged in as `root` instead of your own user
-Installing with `-d Ubuntu-24.04` should prompt you through creating a normal user automatically, but occasionally (e.g. if the distro was installed a different way, or the prompt got skipped) you can end up dropped into the `root` account instead. Check with:
+Installing with `-d Ubuntu-24.04` should prompt you through creating a normal user automatically, but occasionally (e.g. if the distro was installed a different way, or the prompt got skipped) you can end up dropped into the `root` account instead.
+
 ```bash
 whoami
 ```
-If it says `root`, fix it by typing the following.
+
+If it says `root`, fix it with:
+
 ```bash
 adduser yourname
 usermod -aG sudo yourname
 nano /etc/wsl.conf
 ```
+
 Add to the file:
+
 ```
 [user]
 default=yourname
 ```
-Save (`Ctrl+O`, Enter, `Ctrl+X`), then fully restart WSL:
+
+Save (`Ctrl+O`, Enter, `Ctrl+X`), then fully restart WSL.
+
 ```bash
 exit
 ```
 ```powershell
 wsl --shutdown
 ```
+
 Reopen Ubuntu and confirm `whoami` shows your username. **Do all future work under this normal user, not root**; some build scripts specifically misbehave when run as root.
 
-### 3.4 Using WSL Inside of VS Code
+### Using WSL Inside of VS Code
 - Install the WSL extension inside of VS Code. 
 - Click the two arrows pointing at each other on the very bottom left corner of VS Code to "Open a Remote Window". This should make the top search bar open a drop-down menu, and you want to click on "Connect to WSL using Distro..." then "Ubuntu-24.04". 
 - The bottom left corner should now say "WSL: Ubuntu-24.04".
 
-### 3.5 Clone the Repo and Run Setup
-Once you are in WSL mode inside of VS Code, type the following into the terminal.
+### Clone the Repo and Run Setup
+Once you are in WSL mode inside of VS Code, type:
+
 ```bash
 cd ~
 git clone https://github.com/CU-Supersonic/PX4-Autopilot.git
@@ -167,15 +176,15 @@ git config --global user.email "your-github-email@example.com"
 
 bash ./Tools/setup/ubuntu.sh
 ```
+
 The setup script installs the full build toolchain. It takes a while and will prompt you to confirm a few things; acknowledge as it goes. After it finishes, fully restart WSL (some changes need this to apply).
+
 ```bash
 exit
 ```
 ```powershell
 wsl --shutdown
 ```
-
----
 
 ## 4. Building & Running PX4 in Simulation
 

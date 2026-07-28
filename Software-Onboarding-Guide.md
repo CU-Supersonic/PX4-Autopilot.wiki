@@ -1,21 +1,21 @@
-This guide will help get you started working in a PX4 development environment, running our club's fork of the PX4 flight stack in simulation. 
+This guide breaks down the basics of what the PX4 code does, why we chose it, how the `PX4-Autopilot` repository is set up, as well as how to clone and begin modifying our custom fork of the PX4 code on your own machine (currently only on Windows).
 
 ---
 
-## Flight Software Overview
+## Overview
 
-Our flight controller (i.e. the "brain" our our avionics package) is a **Pixhawk 6c** which supports both **PX4** and **ArduPilot** (the two dominant open-source autopilot flight stacks). We chose **PX4** because:
+Our flight controller (i.e. the "brain" our our avionics) is a **Pixhawk 6c** which supports both **PX4** and **ArduPilot** (the two dominant open-source autopilot flight stacks). We chose **PX4** because:
 - Its architecture is built around small, swappable modules communicating over a message bus (uORB), which makes it the more approachable stack for writing our own custom navigation/PID/telemetry code without touching the safety-critical plumbing (sensor drivers, state estimation, failsafes, etc.).
 - It pairs natively with **QGroundControl (QGC)**, a ground control software that our team has more experience using.
 - We're already using a Pixhawk 6c, which is squarely in PX4's supported hardware ecosystem.
 
 ArduPilot remains a legitimate alternative (older, larger community, strong fixed-wing heritage, and Mission Planner's deeper log-analysis tools are genuinely powerful), but PX4's modularity fits our specific goal of writing meaningful custom code as students.
 
-### PX4 Flight Stack Explained
+### PX4 Flight Stack
 
 PX4 is built as many small, independent modules that all communicate through a shared publish-subscribe message bus called **uORB**. Any module can publish data (e.g. "here's the current altitude") or subscribe to data it needs (e.g. "give me altitude whenever it updates"), without knowing or caring which other module produced it. This is why PX4 fits our goal: we can add our own modules that plug into this same bus, without touching or rewriting the modules already there.
 
-The flow of data for our avionics package (i.e. sensors in to control surfaces out) looks like this:
+The **flight stack** (i.e. the flow of data for our avionics package from "sensors in" to "control surfaces out") looks like this:
 
 ```
 Sensors (IMU, GPS, airspeed, barometer, magnetometer)
@@ -57,48 +57,6 @@ The `PX4-Autopilot` repository was **forked** from the real `PX4/PX4-Autopilot` 
 - Only members on the Flight Software team within the GitHub can create issues, pull requests, or test branches from `main`. This is to ensure that those abilities are only given to members who have been properly onboarded. 
 - The `main` branch is our **protected, flight-ready** branch, so no one on the Flight Software team can push directly to it. Instead, we have implemented a branch protection rule such that all changes to `main` must go through a **Branch → Pull Request (PR) → Review → Merge** workflow. This means that in order to make any changes to `main`, you must first create a test branch, make your changes within that test branch, then submit a pull request that another Flight Software team member will manually review, test, and approve to merge with `main`. This allows for a second pair of eyes to review and potentially catch any small mistakes, and ensures that no single person can push untested code straight to the protected, flight-ready branch.
 
-### Cloning the Repository
-To clone the `PX4-Autopilot` repo onto your local workspace, make sure you are in the folder you want the repo to live in, then type the following into the terminal.
-
-```bash
-git clone https://github.com/CU-Supersonic/PX4-Autopilot.git
-```
-
-Once cloned locally, your repo has two remotes:
-- **`origin`** — our org's fork. You push your work here.
-- **`upstream`** — the real PX4 repo. You never push here (you don't have permission anyway). You only *fetch/merge* from it, to pull in PX4's upstream bug fixes.
-
-```bash
-git remote add upstream https://github.com/PX4/PX4-Autopilot.git
-git fetch upstream --tags
-```
-
-> **Note:** After adding the upstream remote, make sure you fetch tags (`--tags`), otherwise PX4's version reports as `v0.0.0`, which can cause QGroundControl to falsely prompt for a firmware update.
-
-### Making Changes to the Repository
-To make changes to the repo, you first need to create a test branch off of `main` so you can safely make changes and test them without breaking `main`. For example, if you wanted to create a test branch to tune the airspeed gains in TECS, you would type the following into the terminal.
-
-```bash
-git checkout -b test/insert-branch-name   # Builds and switches to new test branch called "insert-branch-name"
-```
-
-This both builds the new test branch (`-b`) and switches you into it, but if the test branch already exists and you just wanted to switch into it, you would just type the following.
-
-'''bash
-git checkout test/insert-branch-name   # Switches to an existing test branch called "insert-branch-name"
-''' 
-
-> **Note:** The test branch does not necessarily need to begin with `test/`, but it is good practice to name test branches according to what they are fore. For example, if testing a new feature you could use `feature/`, or if fixing something broken that was pushed to main, you could use `fix/'.
-
-```bash
-git commit -a -m "Describe what changed"
-git push -u origin feature/short-description   # The "-u" is only needed on the first push on this branch
-```
-
-Then open a Pull Request on GitHub (`PX4-Autopilot` Repo → "Compare & pull request" banner), get at least one teammate's approval, and merge.
-
-
-
 ## Development Environment Setup (Windows)
 
 PX4's build tools and simulators are built and tested primarily for **Ubuntu Linux**. On Windows, we develop inside **WSL2** (Windows Subsystem for Linux) which is a real Ubuntu environment running alongside Windows.
@@ -107,11 +65,13 @@ PX4's build tools and simulators are built and tested primarily for **Ubuntu Lin
 Windows does not have Git installed by default, and even though we will work inside WSL which does have Git installed by default, it is good to have Git installed if you don't already.
 - Download from **https://git-scm.com/downloads** and install with defaults.
 
-### Install WSL2 — with Ubuntu 24.04 specifically
+### Install WSL2 (Ubuntu 24.04 specifically)
 Open Windows Powershell as an Administrator and type the following.
+
 ```powershell
 wsl --install -d Ubuntu-24.04
 ```
+
 We install Ubuntu 24.04 specifically because PX4's toolchain and Gazebo (our fixed-wing simulator, §4.1) officially target Ubuntu 22.04/24.04. Plain `wsl --install` grabs whatever Ubuntu release is newest which can easily be ahead of what Gazebo's package repos support yet.
 
 Restart your computer when prompted. On first launch, Ubuntu will prompt you to create a username and password. This becomes your normal (non-root) user automatically. 
@@ -161,16 +121,26 @@ Reopen Ubuntu and confirm `whoami` shows your username. **Do all future work und
 - Click the two arrows pointing at each other on the very bottom left corner of VS Code to "Open a Remote Window". This should make the top search bar open a drop-down menu, and you want to click on "Connect to WSL using Distro..." then "Ubuntu-24.04". 
 - The bottom left corner should now say "WSL: Ubuntu-24.04".
 
-### Clone the Repo and Run Setup
-Once you are in WSL mode inside of VS Code, type:
+### Cloning the Repository
+To clone the `PX4-Autopilot` repo onto your local workspace, make sure you are in the folder you want the repo to live in, then type the following into the terminal (if you are using VS Code, make sure you are currently in WSL mode inside of VS Code first).
 
 ```bash
-cd ~
 git clone https://github.com/CU-Supersonic/PX4-Autopilot.git
-cd PX4-Autopilot
+```
+
+Once cloned locally, your repo has two remotes:
+- **`origin`** — our org's fork. You push your work here.
+- **`upstream`** — the real PX4 repo. You never push here (you don't have permission anyway). You only *fetch/merge* from it, to pull in PX4's upstream bug fixes.
+
+```bash
 git remote add upstream https://github.com/PX4/PX4-Autopilot.git
 git fetch upstream --tags
+```
 
+> **Note:** After adding the upstream remote, make sure you fetch tags (`--tags`), otherwise PX4's version reports as `v0.0.0`, which can cause QGroundControl to falsely prompt for a firmware update.
+
+```bash
+cd PX4-Autopilot
 git config --global user.name "Your Name"
 git config --global user.email "your-github-email@example.com"
 
@@ -186,69 +156,35 @@ exit
 wsl --shutdown
 ```
 
-## 4. Building & Running PX4 in Simulation
 
-Software-In-The-Loop (SITL) is PX4's real flight code, running against a simulated aircraft instead of real hardware. This is how we test navigation/PID/control changes safely before anything goes near the real plane.
 
-## 4.1 Downloading Gazebo (Windows)
 
-For real fixed-wing PID/navigation tuning we need to install **Gazebo**, which is PX4's full physics simulator. First, get into WSL mode inside of VS Code, then type the following.
 
-```bash
-sudo apt-get update
-sudo apt-get install curl lsb-release gnupg
-sudo curl https://packages.osrfoundation.org/gazebo.gpg --output /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable noble main" | sudo tee /etc/apt/sources.list.d/gazebo-stable.list > /dev/null
-sudo apt-get update
-sudo apt-get install gz-harmonic
-```
 
-> **Note:** since we installed Ubuntu 24.04 (`noble`) specifically in §3.2, this should install cleanly — the `noble` codename in the source line above matches.
+
+### Making Changes to the Repository
+To make changes to the repo, you first need to create a test branch off of `main` so you can safely make changes and test them without breaking `main`. For example, if you wanted to create a test branch to tune the airspeed gains in TECS, you would type:
 
 ```bash
-cd ~/PX4-Autopilot
-rm -rf build/px4_sitl_default
-make px4_sitl_default
+git checkout -b test/insert-branch-name   # Builds and switches to new test branch called "insert-branch-name"
 ```
 
-### Launch the fixed-wing simulation
+This both builds the new test branch (`-b`) and switches you into it, but if the test branch already exists and you just wanted to switch into it, you would just type:
+
+'''bash
+git checkout test/insert-branch-name   # Switches to an existing test branch called "insert-branch-name"
+''' 
+
+> **Note:** The test branch does not necessarily need to begin with `test/`, but it is good practice to name test branches according to what they are fore. For example, if testing a new feature you could use `feature/`, or if fixing something broken that was pushed to main, you could use `fix/'.
+
 ```bash
-make px4_sitl gz_rc_cessna
-```
-This is the standard fixed-wing (Cessna-style) test airframe. Once built, you'll land in PX4's own shell:
-```
-pxh>
-```
-From here, you can give the simulation instructions like:
-```
-commander takeoff
-commander land
-listener vehicle_local_position
+git commit -a -m "Describe what changed"
+git push -u origin feature/short-description   # The "-u" is only needed on the first push on this branch
 ```
 
-If it errors with `unknown target`, run `make distclean` first, then try again. You'll see some harmless SDF/XML warnings and driver messages at startup (e.g. `LED: open /dev/led0 failed` which is expected since there's no real LED in simulation). Right now, it will also say:
-```
-WARN [health_and_arming_checks] Preflight Fail: No connection to the GCS
-```
-This means there is no connection to a ground control station, but this will clear after we allow it to connect with QGroundControl in the next step.
+Then open a Pull Request on GitHub (`PX4-Autopilot` Repo → "Compare & pull request" banner), get at least one teammate's approval, and merge.
 
-## 4.2 Connecting QGroundControl (Windows)
-By default, WSL2 runs its own separate virtual network, so QGC on Windows won't auto-detect the simulation. Rather than manually looking up an IP every time, fix this once at the OS level with **mirrored networking mode**, which makes Windows and WSL2 share `localhost`. This will allow QGC to automatically connect to the simulation whenever it is launched from the terminal.
-
-- Search **"WSL Settings"** in the Windows Start menu (this is a separate Windows app, not Ubuntu/Gazebo/QGC)
-- Go to **Networking** and select **Mirrored**
-- Restart WSL fully by typing `wsl --shutdown` in PowerShell, then reopen Ubuntu.
-
-Once this is set, just launch the simulation and open QG; it should auto-connect with no manual comm link setup at all.
-
-**The old manual fallback** (only needed if mirrored mode isn't available/working):
-1. In a separate WSL terminal: `ip addr | grep eth0` → copy the IP shown
-2. QGC: **Q icon → Application Settings → Comm Links → Add** → Type `UDP`, Port `18570`, Target host = that IP → Connect
-3. This IP changes every WSL restart, so you'd redo this each time — mirrored mode avoids that entirely.
-
----
-
-## 5. Common Issues
+Common Issues
 
 | Symptom | Cause | Fix |
 |---|---|---|

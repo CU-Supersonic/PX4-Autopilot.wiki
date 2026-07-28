@@ -1,4 +1,4 @@
-This guide covers how to build our forked PX4-Autopilot firmware in WSL2 and flash it to a Pixhawk 6c.
+This guide covers how to build our forked `PX4-Autopilot` firmware in WSL2 and flash it to the flight controller (see [Software Onboarding](https://github.com/CU-Supersonic/PX4-Autopilot/wiki/Software-Onboarding-Guide)).
 
 ## Background
 

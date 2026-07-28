@@ -2,7 +2,7 @@ This guide will help get you started working in a PX4 development environment, r
 
 ---
 
-## 1. Flight Software Overview
+## Flight Software Overview
 
 Our flight controller (i.e. the "brain" our our avionics package) is a **Pixhawk 6c** which supports both **PX4** and **ArduPilot** (the two dominant open-source autopilot flight stacks). We chose **PX4** because:
 - Its architecture is built around small, swappable modules communicating over a message bus (uORB), which makes it the more approachable stack for writing our own custom navigation/PID/telemetry code without touching the safety-critical plumbing (sensor drivers, state estimation, failsafes, etc.).
@@ -11,7 +11,7 @@ Our flight controller (i.e. the "brain" our our avionics package) is a **Pixhawk
 
 ArduPilot remains a legitimate alternative (older, larger community, strong fixed-wing heritage, and Mission Planner's deeper log-analysis tools are genuinely powerful), but PX4's modularity fits our specific goal of writing meaningful custom code as students.
 
-### 1.1. PX4 Flight Stack Explained
+### PX4 Flight Stack Explained
 
 PX4 is built as many small, independent modules that all communicate through a shared publish-subscribe message bus called **uORB**. Any module can publish data (e.g. "here's the current altitude") or subscribe to data it needs (e.g. "give me altitude whenever it updates"), without knowing or caring which other module produced it. This is why PX4 fits our goal: we can add our own modules that plug into this same bus, without touching or rewriting the modules already there.
 
@@ -47,11 +47,11 @@ When it comes to our custom code, we don't need to touch sensors, EKF2, or (usua
 
 ---
 
-## 2. GitHub Setup
+## GitHub Setup
 
 We use GitHub for version control because it's the industry standard (both PX4 and ArduPilot are both developed there), it's free, and it lets the whole team collaborate without stepping on each other's code. Our code lives under a **GitHub Organization** (not a personal account), so that access/ownership isn't tied to any one student and can be passed down to new leadership following graduations. 
 
-### 2.1. The PX4-Autopilot Repository
+### The PX4-Autopilot Repository
 
 The `PX4-Autopilot` repository was **forked** from the real `PX4/PX4-Autopilot` repo into our org. A fork is just a *snapshot*, so it does not automatically receive updates from the real PX4 project. To pull in upstream fixes later, we sync manually. However, this should never be done without the permission of a software team lead. Because the code in this repo is flight-critical, the following restrictions have been put in place to protect it from unintended damage.
 - Only members on the Flight Software team within the GitHub can create issues, pull requests, or test branches from `main`. This is to ensure that those abilities are only given to members who have been properly onboarded. 

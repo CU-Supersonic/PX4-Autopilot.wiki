@@ -46,7 +46,10 @@ wsl --shutdown
 2. QGC: **Q icon → Application Settings → Comm Links → Add** → Type `UDP`, Port `18570`, Target host = that IP → Connect
 3. This IP changes every WSL restart, so you'd redo this each time — mirrored mode avoids that entirely.
 
-### Launch the Standard Fixed-Wing Simulation
+## Launching the Simulation
+Now that Gazebo is installed and has a ground station software to connect to through QGroundControl (ideally automatically using the steps above), the simulation can be launched!
+
+### Standard Fixed-Wing Simulation
 
 **Bash (WSL):**
 ```bash
@@ -69,7 +72,7 @@ listener vehicle_local_position
 
 If it errors with `unknown target`, run `make distclean` first, then try again. You'll see some harmless SDF/XML warnings and driver messages at startup (e.g. `LED: open /dev/led0 failed` which is expected since there's no real LED in simulation). 
 
-### Launch the Advanced Fixed-Wing Simulation
+### Advanced Fixed-Wing Simulation
 
 Once `gz_rc_cessna` is working, we want to approach the advanced plane model for more accurate PID tuning and control-surface validation. It uses Gazebo's **Advanced Lift Drag** plugin instead of the basic one, which allows it to model angle of attack, sideslip, per-control-surface deflection, and stall behavior, rather than a simplified linear lift/drag curve. That makes sim results far more representative of how our actual airframe will respond.
  

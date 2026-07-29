@@ -8,6 +8,7 @@ Software-In-The-Loop (SITL) is PX4's real flight code, running against a simulat
 ## Download Gazebo (Windows)
 For real fixed-wing PID/navigation tuning we need to install **Gazebo**, which is PX4's full physics simulator. First, get into WSL mode inside of VS Code, then type:
 
+**Bash (WSL):**
 ```bash
 sudo apt-get update
 sudo apt-get install curl lsb-release gnupg
@@ -19,6 +20,7 @@ sudo apt-get install gz-harmonic
 
 > **Note:** since we installed Ubuntu 24.04 (`noble`) specifically, this should install cleanly — the `noble` codename in the source line above matches.
 
+**Bash (WSL):**
 ```bash
 cd ~/PX4-Autopilot
 rm -rf build/px4_sitl_default
@@ -27,6 +29,7 @@ make px4_sitl_default
 
 ### Launch the Fixed-Wing Simulation
 
+**Bash (WSL):**
 ```bash
 make px4_sitl gz_rc_cessna
 ```
@@ -60,6 +63,7 @@ By default, WSL2 runs its own separate virtual network, so QGC on Windows won't 
 - Go to **Networking** and select **Mirrored**
 - Restart WSL fully by shutting down PowerShell.
 
+**Powershell:**
 ```powershell
 wsl --shutdown
 ```

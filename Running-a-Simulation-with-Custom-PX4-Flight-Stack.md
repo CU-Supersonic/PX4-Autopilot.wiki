@@ -27,7 +27,26 @@ rm -rf build/px4_sitl_default
 make px4_sitl_default
 ```
 
-### Launch the Fixed-Wing Simulation
+## Connecting QGroundControl (Windows)
+By default, WSL2 runs its own separate virtual network, so QGC on Windows won't auto-detect the simulation. Rather than manually looking up an IP every time, fix this once at the OS level with **mirrored networking mode**, which makes Windows and WSL2 share `localhost`. This will allow QGC to automatically connect to the simulation whenever it is launched from the terminal.
+
+- Search **"WSL Settings"** in the Windows Start menu (this is a separate Windows app, not Ubuntu/Gazebo/QGC)
+- Go to **Networking** and select **Mirrored**
+- Restart WSL fully by shutting down PowerShell.
+
+**Powershell:**
+```powershell
+wsl --shutdown
+```
+
+- Then reopen Ubuntu. Once this is set, launching the simulation and opening QGC should allow them to auto-connect with no manual comm link setup.
+
+**The old manual fallback** (only needed if mirrored mode isn't available/working):
+1. In a separate WSL terminal: `ip addr | grep eth0` → copy the IP shown
+2. QGC: **Q icon → Application Settings → Comm Links → Add** → Type `UDP`, Port `18570`, Target host = that IP → Connect
+3. This IP changes every WSL restart, so you'd redo this each time — mirrored mode avoids that entirely.
+
+### Launch the Standard Fixed-Wing Simulation
 
 **Bash (WSL):**
 ```bash
@@ -48,33 +67,26 @@ commander land
 listener vehicle_local_position
 ```
 
-If it errors with `unknown target`, run `make distclean` first, then try again. You'll see some harmless SDF/XML warnings and driver messages at startup (e.g. `LED: open /dev/led0 failed` which is expected since there's no real LED in simulation). Right now, it will also say:
+If it errors with `unknown target`, run `make distclean` first, then try again. You'll see some harmless SDF/XML warnings and driver messages at startup (e.g. `LED: open /dev/led0 failed` which is expected since there's no real LED in simulation). 
 
+## Launch the Fixed-Wing Simulation
+
+Once `gz_rc_cessna` is working, we want to approach the advanced plane model for more accurate PID tuning and control-surface validation. It uses Gazebo's **Advanced Lift Drag** plugin instead of the basic one, which allows it to model angle of attack, sideslip, per-control-surface deflection, and stall behavior, rather than a simplified linear lift/drag curve. That makes sim results far more representative of how our actual airframe will respond.
+ 
+Before building anything from source, the official PX4 docs (as of v1.15) warn that the Advanced Lift Drag plugin isn't part of the Gazebo distribution and that `gz_advanced_plane` "will not yet fly" without a manual source-build workaround. This is out of date and the plugin has shipped as part of the standard package since early Gazebo Harmonic (version 8, a.k.a. `gz-sim8`) releases. Confirm it's present before doing any extra work with:
+
+**Bash (WSL)**
+```bash
+find /usr /opt -iname "*advanced*lift*drag*" 2>/dev/null
 ```
-WARN [health_and_arming_checks] Preflight Fail: No connection to the GCS
+ 
+If that returns any files (headers, `.so` files, cmake config under `gz-sim-8/plugins/`), the plugin is already installed and you can launch the advanced sim:
+ 
+**Bash (WSL)**
+```bash
+make px4_sitl gz_advanced_plane
 ```
-
-This means there is no connection to a ground control station, but this will clear after we allow it to connect with QGroundControl in the next step.
-
-## Connecting QGroundControl (Windows)
-By default, WSL2 runs its own separate virtual network, so QGC on Windows won't auto-detect the simulation. Rather than manually looking up an IP every time, fix this once at the OS level with **mirrored networking mode**, which makes Windows and WSL2 share `localhost`. This will allow QGC to automatically connect to the simulation whenever it is launched from the terminal.
-
-- Search **"WSL Settings"** in the Windows Start menu (this is a separate Windows app, not Ubuntu/Gazebo/QGC)
-- Go to **Networking** and select **Mirrored**
-- Restart WSL fully by shutting down PowerShell.
-
-**Powershell:**
-```powershell
-wsl --shutdown
-```
-
-- Then reopen Ubuntu.
-
-Once this is set, just launch the simulation and open QGC; it should auto-connect with no manual comm link setup at all.
-
----
-
-**The old manual fallback** (only needed if mirrored mode isn't available/working):
-1. In a separate WSL terminal: `ip addr | grep eth0` → copy the IP shown
-2. QGC: **Q icon → Application Settings → Comm Links → Add** → Type `UDP`, Port `18570`, Target host = that IP → Connect
-3. This IP changes every WSL restart, so you'd redo this each time — mirrored mode avoids that entirely.
+ 
+> **Note:** Same as for `gz_rc_cessna`, prefix with `HEADLESS=1` if the Gazebo GUI doesn't render cleanly over WSLg.
+ 
+If `find` comes back empty (older Gazebo version, e.g. Garden/gz-sim7 without a recent point release), the plugin genuinely needs to be compiled from Gazebo source and the resulting `.so` copied into `~/.gz/sim/plugins/` (see the [PX4 Gazebo Simulation docs](https://docs.px4.io/main/en/sim_gazebo_gz/) for that path).

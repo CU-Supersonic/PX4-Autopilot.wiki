@@ -69,7 +69,7 @@ listener vehicle_local_position
 
 If it errors with `unknown target`, run `make distclean` first, then try again. You'll see some harmless SDF/XML warnings and driver messages at startup (e.g. `LED: open /dev/led0 failed` which is expected since there's no real LED in simulation). 
 
-## Launch the Fixed-Wing Simulation
+### Launch the Advanced Fixed-Wing Simulation
 
 Once `gz_rc_cessna` is working, we want to approach the advanced plane model for more accurate PID tuning and control-surface validation. It uses Gazebo's **Advanced Lift Drag** plugin instead of the basic one, which allows it to model angle of attack, sideslip, per-control-surface deflection, and stall behavior, rather than a simplified linear lift/drag curve. That makes sim results far more representative of how our actual airframe will respond.
  

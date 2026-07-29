@@ -68,6 +68,7 @@ Windows does not have Git installed by default, and even though we will work ins
 ### Install WSL2 (Ubuntu 24.04 specifically)
 Open Windows Powershell as an Administrator and type the following.
 
+**Powershell:**
 ```powershell
 wsl --install -d Ubuntu-24.04
 ```
@@ -80,18 +81,21 @@ Restart your computer when prompted. On first launch, Ubuntu will prompt you to 
 
 Once it's up, confirm you're on the right version by typing the following, which should print `noble` (Ubuntu 24.04's codename).
 
+**Bash (WSL):**
 ```bash
 lsb_release -cs
 ```
 
 Installing with `-d Ubuntu-24.04` should prompt you through creating a normal user automatically, but occasionally (e.g. if the distro was installed a different way, or the prompt got skipped) you can end up dropped into the `root` account instead.
 
+**Bash (WSL):**
 ```bash
 whoami
 ```
 
 If it says `root`, fix it with:
 
+**Bash (WSL):**
 ```bash
 adduser yourname
 usermod -aG sudo yourname
@@ -107,9 +111,12 @@ default=yourname
 
 Save (`Ctrl+O`, Enter, `Ctrl+X`), then fully restart WSL.
 
+**Bash (WSL):**
 ```bash
 exit
 ```
+
+**Powershell:**
 ```powershell
 wsl --shutdown
 ```
@@ -132,6 +139,7 @@ Once cloned locally, your repo has two remotes:
 - **`origin`** — our org's fork. You push your work here.
 - **`upstream`** — the real PX4 repo. You never push here (you don't have permission anyway). You only *fetch/merge* from it, to pull in PX4's upstream bug fixes.
 
+**Bash (WSL):**
 ```bash
 git remote add upstream https://github.com/PX4/PX4-Autopilot.git
 git fetch upstream --tags
@@ -139,44 +147,44 @@ git fetch upstream --tags
 
 > **Note:** After adding the upstream remote, make sure you fetch tags (`--tags`), otherwise PX4's version reports as `v0.0.0`, which can cause QGroundControl to falsely prompt for a firmware update.
 
+**Bash (WSL):**
 ```bash
 cd PX4-Autopilot
 git config --global user.name "Your Name"
 git config --global user.email "your-github-email@example.com"
-
 bash ./Tools/setup/ubuntu.sh
 ```
 
 The setup script installs the full build toolchain. It takes a while and will prompt you to confirm a few things; acknowledge as it goes. After it finishes, fully restart WSL (some changes need this to apply).
 
+**Bash (WSL):**
 ```bash
 exit
 ```
+
+**Powershell:**
 ```powershell
 wsl --shutdown
 ```
 
-
-
-
-
-
-
 ### Making Changes to the Repository
 To make changes to the repo, you first need to create a test branch off of `main` so you can safely make changes and test them without breaking `main`. For example, if you wanted to create a test branch to tune the airspeed gains in TECS, you would type:
 
+**Bash (WSL):**
 ```bash
 git checkout -b test/insert-branch-name   # Builds and switches to new test branch called "insert-branch-name"
 ```
 
 This both builds the new test branch (`-b`) and switches you into it, but if the test branch already exists and you just wanted to switch into it, you would just type:
 
+**Bash (WSL):**
 '''bash
 git checkout test/insert-branch-name   # Switches to an existing test branch called "insert-branch-name"
 ''' 
 
 > **Note:** The test branch does not necessarily need to begin with `test/`, but it is good practice to name test branches according to what they are fore. For example, if testing a new feature you could use `feature/`, or if fixing something broken that was pushed to main, you could use `fix/'.
 
+**Bash (WSL):**
 ```bash
 git commit -a -m "Describe what changed"
 git push -u origin feature/short-description   # The "-u" is only needed on the first push on this branch
